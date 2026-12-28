@@ -10,13 +10,14 @@ jobs:
           shopt -s nullglob globstar
           for z in **/*.zip; do
             rm -rf src; mkdir src; unzip -q "$z" -d src
-            root=$(dirname "$(find src -name gradlew | head -1)")
-            if [ -d "$root/app/src/main/java/com/orion/emu" ]; then
+            dir=$(find src -type d -path '*/app/src/main/java/com/orion/emu' | head -1)
+            if [ -n "$dir" ]; then
+              root=${dir%/app/src/main/java/com/orion/emu}
               mv "$root" "$RUNNER_TEMP/p"; rm -rf src; mv "$RUNNER_TEMP/p" src
               echo "Kullanilan zip: $z"; exit 0
             fi
           done
-          echo "::error::Depoda g52emu-alpha-v0.1.zip bulunamadi"; exit 1
+          echo "::error::Depodaki zip icinde Orion kaynagi yok"; exit 1
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: g52emu patch
