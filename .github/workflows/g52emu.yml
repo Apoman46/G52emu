@@ -1,0 +1,41 @@
+name: g52emu
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: zipi ac
+        run: |
+          shopt -s nullglob globstar
+          for z in **/*.zip; do
+            rm -rf src; mkdir src; unzip -q "$z" -d src
+            root=$(dirname "$(find src -name gradlew | head -1)")
+            if [ -d "$root/app/src/main/java/com/orion/emu" ]; then
+              mv "$root" "$RUNNER_TEMP/p"; rm -rf src; mv "$RUNNER_TEMP/p" src
+              echo "Kullanilan zip: $z"; exit 0
+            fi
+          done
+          echo "::error::Depoda g52emu-alpha-v0.1.zip bulunamadi"; exit 1
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: g52emu patch
+        working-directory: src
+        run: |
+          sed -i 's/versionName "[^"]*"/versionName "0.1-alpha"/' app/build.gradle
+          sed -i 's|android:label="Orion[^"]*"|android:label="g52emu"|g' app/src/main/AndroidManifest.xml
+          sed -i 's|\(<string name="app_name"[^>]*>\)[^<]*<|\1g52emu<|' app/src/main/res/values*/*.xml
+          echo "g52emu 0.1-alpha: Orion Emu (GPL-3.0) based. Changed on 2026-12-28: app label and version name." > G52EMU-MODIFICATIONS.md
+          sed -i 's/versionName "[^"]*"/versionName "0.1.1-alpha"/' app/build.gradle
+          sed -i 's/return pick(manifest?\.release, .*/return null/' app/src/main/java/com/orion/emu/library/AppUpdate.kt
+          sed -i 's/0\.1-alpha/0.1.1-alpha/' G52EMU-MODIFICATIONS.md
+          echo "0.1.1: system packs from the public Orion-Packs list; Orion self-update offer turned off." >> G52EMU-MODIFICATIONS.md
+          mkdir -p ~/.android && echo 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 | base64 -d > ~/.android/debug.keystore
+      - run: bash gradlew assembleDebug
+        working-directory: src
+        env:
+          ORION_MANIFEST_URLS: https://raw.githubusercontent.com/GunaCharanTeja/Orion-Packs/180d7a34a664c662c5b95d356ad709d256796afe/manifest/beta.json
+          ORION_MANIFEST_KEYS: beta=MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEB01c+Pbs1oUSpJNU5wE1UqHV+HEzl8K/aWWZJ/P8DCVrTM1Ef4t9FxP7QKO2EjwGB3vyACIYMQTWcWKrMspAvg==
+          ORION_MANIFEST_CHANNEL: beta
+      - uses: actions/upload-artifact@v4
+        with: { name: g52emu-alpha-v0.1.1, path: src/app/build/outputs/apk/debug/*.apk }
